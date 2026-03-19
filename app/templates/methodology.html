@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+
+{% block title %}Methodology — FraudDetect{% endblock %}
+
+{% block extra_head %}
+<style>
+  .methodology-hero {
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  /* ── Phase cards ── */
+  .phase-block {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+    align-items: flex-start;
+  }
+
+  .phase-num {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .phase-content { flex: 1; }
+
+  .phase-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.15rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .phase-desc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── Detail pills ── */
+  .detail-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 0.5rem;
+  }
+
+  .detail-pill {
+    background: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ── Tech stack ── */
+  .tech-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .tech-card:hover {
+    border-color: rgba(0,212,255,0.3);
+    transform: translateY(-3px);
+  }
+
+  .tech-icon {
+    font-size: 1.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .tech-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .tech-role {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* ── Research questions ── */
+  .rq-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .rq-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .rq-text {
+    font-size: 0.92rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ── Dataset table ── */
+  .ds-table {
+    width: 100%;
+    font-size: 0.88rem;
+  }
+
+  .ds-table td {
+    padding: 0.65rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .ds-table td:first-child {
+    color: var(--muted);
+    font-size: 0.8rem;
+    width: 40%;
+  }
+
+  .ds-table td:last-child {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .section { padding: 3rem 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="methodology-hero">
+  <div class="container">
+    <div class="section-label mb-2">Research</div>
+    <h1 class="section-title">Methodology</h1>
+    <p style="color:var(--muted); margin-top:0.5rem; font-size:0.95rem; max-width:600px;">
+      A complete end-to-end machine learning pipeline for detecting fraudulent healthcare insurance claims,
+      from raw data ingestion through model deployment.
+    </p>
+  </div>
+</div>
+
+<div class="container pb-5">
+
+  <!-- ── Research Questions ── -->
+  <div class="mb-5">
+    <div class="section-label mb-3">Research Questions</div>
+    <div class="rq-card">
+      <div class="rq-num">RQ1</div>
+      <div class="rq-text">Which machine learning classifier achieves the highest fraud detection performance on imbalanced healthcare insurance claims data?</div>
+    </div>
+    <div class="rq-card">
+      <div class="rq-num">RQ2</div>
+      <div class="rq-text">How does SMOTE oversampling affect classifier performance when addressing a 19:1 class imbalance in healthcare fraud detection?</div>
+    </div>
+    <div class="rq-card">
+      <div class="rq-num">RQ3</div>
+      <div class="rq-text">Which engineered features are most predictive of fraudulent claims as identified through SHAP explainability analysis?</div>
+    </div>
+    <div class="rq-card" style="border-left-color: var(--green);">
+      <div class="rq-num" style="color:var(--green);">RQ4</div>
+      <div class="rq-text">How do supervised classifiers compare against unsupervised anomaly detection methods (Isolation Forest, Autoencoder) for healthcare fraud detection?</div>
+    </div>
+  </div>
+
+  <!-- ── Dataset ── -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-5">
+      <div class="card-dark h-100">
+        <div class="section-label mb-3">Dataset</div>
+        <table class="ds-table">
+          <tr><td>Source</td><td>Synthetic CMS-style dataset</td></tr>
+          <tr><td>Total records</td><td>200,000 claims</td></tr>
+          <tr><td>Original columns</td><td>50 features</td></tr>
+          <tr><td>After engineering</td><td>88 columns (26 new features)</td></tr>
+          <tr><td>Features for modelling</td><td>74 (leakage removed)</td></tr>
+          <tr><td>Fraud rate</td><td>5% (10,000 fraudulent)</td></tr>
+          <tr><td>Class imbalance</td><td>19:1 (legitimate:fraud)</td></tr>
+          <tr><td>Missing cells</td><td>1,232,167 (12.3%)</td></tr>
+          <tr><td>Completeness</td><td>87.7%</td></tr>
+          <tr><td>Near-duplicates</td><td>2,328 rows (50% fraud)</td></tr>
+          <tr><td>Fraud typologies</td><td>6 distinct types</td></tr>
+          <tr><td>Train/Test split</td><td>80% / 20% stratified</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card-dark h-100">
+        <div class="section-label mb-3">Six Fraud Typologies</div>
+        <div class="d-flex flex-column gap-2">
+          <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem;">
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; color:#ef4444;">Phantom Billing <span style="color:var(--muted); font-weight:400; font-size:0.8rem; margin-left:8px;">28%</span></div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Billing for services never rendered. Providers submit 565 claims avg vs ~325 for others.</div>
+          </div>
+          <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem;">
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; color:#f97316;">Upcoding <span style="color:var(--muted); font-weight:400; font-size:0.8rem; margin-left:8px;">22%</span></div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Billing for a more expensive service than provided. High billing_ratio signal (3.30 vs 1.10).</div>
+          </div>
+          <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem;">
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; color:#eab308;">Unbundling <span style="color:var(--muted); font-weight:400; font-size:0.8rem; margin-left:8px;">15%</span></div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Splitting bundled procedures into separate claims. Billing ratio of 15.32 — strongest signal.</div>
+          </div>
+          <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem;">
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; color:#84cc16;">Impossible Combination <span style="color:var(--muted); font-weight:400; font-size:0.8rem; margin-left:8px;">13%</span></div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Mutually exclusive diagnosis-procedure pairs. Flagged by severity_procedure_mismatch feature.</div>
+          </div>
+          <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem;">
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; color:#06b6d4;">Duplicate Claim <span style="color:var(--muted); font-weight:400; font-size:0.8rem; margin-left:8px;">12%</span></div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Same claim submitted multiple times. Detected via near_duplicate_flag and patient_claims_same_day.</div>
+          </div>
+          <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem;">
+            <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; color:#8b5cf6;">Identity Theft / Stolen NPI <span style="color:var(--muted); font-weight:400; font-size:0.8rem; margin-left:8px;">10%</span></div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">Using stolen patient or provider identities. Flagged by invalid_npi_flag and state mismatch.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Pipeline Phases ── -->
+  <div class="mb-5">
+    <div class="section-label mb-4">End-to-End Pipeline</div>
+
+    <div class="card-dark">
+      <div class="phase-block">
+        <div class="phase-num">01</div>
+        <div class="phase-content">
+          <div class="phase-title">Data Understanding</div>
+          <div class="phase-desc">Loaded and audited 200,000 rows × 50 columns. Categorised all features into 7 groups. Performed missing value analysis, duplicate detection, and target variable profiling.</div>
+          <div class="detail-pills">
+            <span class="detail-pill">200K rows · 50 columns</span>
+            <span class="detail-pill">1.23M missing cells</span>
+            <span class="detail-pill">87.7% completeness</span>
+            <span class="detail-pill">2,328 near-duplicates</span>
+            <span class="detail-pill">19:1 class imbalance</span>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin: 0.5rem 0 1.5rem;">
+
+      <div class="phase-block">
+        <div class="phase-num">02</div>
+        <div class="phase-content">
+          <div class="phase-title">Data Cleaning</div>
+          <div class="phase-desc">Systematic cleaning of 12 data quality issues. Created 12 binary flag columns to preserve information lost during cleaning. Applied MAR/MCAR/MNAR-aware imputation strategies.</div>
+          <div class="detail-pills">
+            <span class="detail-pill">12 flag columns created</span>
+            <span class="detail-pill">Currency symbols stripped</span>
+            <span class="detail-pill">Multi-format date parsing</span>
+            <span class="detail-pill">Gender standardised (12→2)</span>
+            <span class="detail-pill">NPI/CPT/ICD-10 validation</span>
+            <span class="detail-pill">Final: 200K × 62 columns</span>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin: 0.5rem 0 1.5rem;">
+
+      <div class="phase-block">
+        <div class="phase-num">03</div>
+        <div class="phase-content">
+          <div class="phase-title">Feature Engineering</div>
+          <div class="phase-desc">Created 26 domain-specific features across 5 groups informed by healthcare fraud literature. billing_ratio (strongest supervised signal: 1.10 legit vs 3.30 fraud) and days_to_submission (22.66 vs 7.63) were most predictive.</div>
+          <div class="detail-pills">
+            <span class="detail-pill">Billing ratios (4 features)</span>
+            <span class="detail-pill">Provider behaviour (5 features)</span>
+            <span class="detail-pill">Claim velocity (3 features)</span>
+            <span class="detail-pill">Diagnosis-procedure (5 features)</span>
+            <span class="detail-pill">Temporal (6 features)</span>
+            <span class="detail-pill">Final: 200K × 88 columns</span>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin: 0.5rem 0 1.5rem;">
+
+      <div class="phase-block">
+        <div class="phase-num">04</div>
+        <div class="phase-content">
+          <div class="phase-title">Exploratory Data Analysis</div>
+          <div class="phase-desc">Investigated fraud patterns across claim types, provider specialities, and insurance types. Identified outpatient claims as the highest-risk category (24.7% fraud rate) and billing_ratio as the strongest correlation (0.35) with fraud.</div>
+          <div class="detail-pills">
+            <span class="detail-pill">Outpatient: 24.7% fraud</span>
+            <span class="detail-pill">Radiologists: 9.3% fraud rate</span>
+            <span class="detail-pill">billing_ratio corr: 0.35</span>
+            <span class="detail-pill">provider_fraud_rate corr: 0.37</span>
+            <span class="detail-pill">days_to_submission corr: -0.19</span>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin: 0.5rem 0 1.5rem;">
+
+      <div class="phase-block">
+        <div class="phase-num">05</div>
+        <div class="phase-content">
+          <div class="phase-title">Modelling</div>
+          <div class="phase-desc">Trained 7 classifiers including 5 supervised models, 1 ensemble, and 2 unsupervised anomaly detectors. Applied SMOTE to training set only to address class imbalance. Used stratified 80/20 split to preserve fraud ratio.</div>
+          <div class="detail-pills">
+            <span class="detail-pill">74 features (leakage removed)</span>
+            <span class="detail-pill">SMOTE: 160K → 304K rows</span>
+            <span class="detail-pill">LabelEncoder (22 cat cols)</span>
+            <span class="detail-pill">SimpleImputer (median)</span>
+            <span class="detail-pill">StandardScaler</span>
+            <span class="detail-pill">7 models trained</span>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin: 0.5rem 0 1.5rem;">
+
+      <div class="phase-block" style="margin-bottom:0;">
+        <div class="phase-num">06</div>
+        <div class="phase-content">
+          <div class="phase-title">Evaluation</div>
+          <div class="phase-desc">Evaluated all models using PR-AUC as the primary metric (appropriate for imbalanced data). Applied threshold optimisation to maximise F1. Performed SHAP analysis for model explainability. LightGBM achieved PR-AUC 0.9950 — best performance.</div>
+          <div class="detail-pills">
+            <span class="detail-pill">Primary metric: PR-AUC</span>
+            <span class="detail-pill">Threshold: 0.71</span>
+            <span class="detail-pill">SHAP explainability</span>
+            <span class="detail-pill">ROC + PR curves</span>
+            <span class="detail-pill">Confusion matrix analysis</span>
+            <span class="detail-pill">LightGBM: PR-AUC 0.9950</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tech Stack ── -->
+  <div class="mb-5">
+    <div class="section-label mb-3">Technology Stack</div>
+    <div class="row g-3">
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🐍</div>
+          <div class="tech-name">Python 3.11</div>
+          <div class="tech-role">Core language</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🚀</div>
+          <div class="tech-name">LightGBM</div>
+          <div class="tech-role">Best classifier</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">⚡</div>
+          <div class="tech-name">XGBoost</div>
+          <div class="tech-role">2nd best</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🌲</div>
+          <div class="tech-name">Scikit-learn</div>
+          <div class="tech-role">ML pipeline</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🔥</div>
+          <div class="tech-name">PyTorch</div>
+          <div class="tech-role">Autoencoder</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🧮</div>
+          <div class="tech-name">SMOTE</div>
+          <div class="tech-role">Imbalance fix</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">📊</div>
+          <div class="tech-name">Pandas</div>
+          <div class="tech-role">Data wrangling</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🔍</div>
+          <div class="tech-name">SHAP</div>
+          <div class="tech-role">Explainability</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🌐</div>
+          <div class="tech-name">Flask</div>
+          <div class="tech-role">Web framework</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">🎨</div>
+          <div class="tech-name">Bootstrap 5</div>
+          <div class="tech-role">UI framework</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">📈</div>
+          <div class="tech-name">Chart.js</div>
+          <div class="tech-role">Visualisations</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <div class="tech-card">
+          <div class="tech-icon">☁️</div>
+          <div class="tech-name">Render</div>
+          <div class="tech-role">Deployment</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Key Findings ── -->
+  <div class="card-dark">
+    <div class="section-label mb-3">Key Findings</div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div style="background:var(--navy); border:1px solid var(--border); border-left:3px solid var(--green); border-radius:0 10px 10px 0; padding:1rem 1.25rem;">
+          <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; margin-bottom:4px;">LightGBM outperforms all classifiers</div>
+          <div style="font-size:0.82rem; color:var(--muted); line-height:1.6;">Achieved PR-AUC 0.9950 and ROC-AUC 0.9997, significantly outperforming Logistic Regression (0.7360 PR-AUC) and unsupervised methods.</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div style="background:var(--navy); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:0 10px 10px 0; padding:1rem 1.25rem;">
+          <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; margin-bottom:4px;">SMOTE significantly improves recall</div>
+          <div style="font-size:0.82rem; color:var(--muted); line-height:1.6;">Applying SMOTE to training data only (avoiding data leakage) expanded training set from 160K to 304K and dramatically improved minority class detection.</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div style="background:var(--navy); border:1px solid var(--border); border-left:3px solid var(--yellow); border-radius:0 10px 10px 0; padding:1rem 1.25rem;">
+          <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; margin-bottom:4px;">Claim velocity is the top SHAP feature</div>
+          <div style="font-size:0.82rem; color:var(--muted); line-height:1.6;">patient_claims_same_day (SHAP: 0.312) is the single most important predictor, followed by financial ratio features.</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div style="background:var(--navy); border:1px solid var(--border); border-left:3px solid var(--red); border-radius:0 10px 10px 0; padding:1rem 1.25rem;">
+          <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; margin-bottom:4px;">Unsupervised methods underperform</div>
+          <div style="font-size:0.82rem; color:var(--muted); line-height:1.6;">Isolation Forest (PR-AUC 0.0822) and Autoencoder (0.1099) were not competitive for labelled fraud detection, confirming supervised approaches are superior when labels are available.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

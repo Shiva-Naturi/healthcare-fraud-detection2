@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+
+{% block title %}Model Results — FraudDetect{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .results-hero {
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  /* ── Model table ── */
+  .model-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 6px;
+  }
+
+  .model-table thead th {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 1rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .model-table tbody tr {
+    background: var(--card);
+    transition: background 0.2s;
+  }
+
+  .model-table tbody tr:hover { background: #162140; }
+
+  .model-table tbody tr.best-row {
+    background: rgba(0,229,160,0.06);
+    border: 1px solid rgba(0,229,160,0.2);
+  }
+
+  .model-table tbody td {
+    padding: 1rem;
+    font-size: 0.9rem;
+    vertical-align: middle;
+  }
+
+  .model-table tbody td:first-child { border-radius: 10px 0 0 10px; }
+  .model-table tbody td:last-child  { border-radius: 0 10px 10px 0; }
+
+  .model-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .metric-val-cell {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  /* ── Confusion matrix ── */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 320px;
+  }
+
+  .cm-cell {
+    border-radius: 12px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+  }
+
+  .cm-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.8rem;
+    line-height: 1;
+  }
+
+  .cm-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-top: 4px;
+  }
+
+  /* ── SHAP bars ── */
+  .shap-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .shap-row:last-child { border-bottom: none; }
+
+  .shap-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    width: 220px;
+    flex-shrink: 0;
+  }
+
+  .shap-bar-bg {
+    flex: 1;
+    background: var(--border);
+    border-radius: 99px;
+    height: 10px;
+    overflow: hidden;
+  }
+
+  .shap-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+  }
+
+  .shap-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--accent);
+    width: 45px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* ── Chart containers ── */
+  .chart-wrap {
+    position: relative;
+    height: 300px;
+  }
+
+  /* ── Section ── */
+  .section { padding: 3rem 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="results-hero">
+  <div class="container">
+    <div class="section-label mb-2">Evaluation</div>
+    <h1 class="section-title">Model Results</h1>
+    <p style="color:var(--muted); margin-top:0.5rem; font-size:0.95rem;">
+      Comparative analysis of 7 classifiers trained on 200,000 healthcare insurance claims.
+    </p>
+  </div>
+</div>
+
+<div class="container pb-5">
+
+  <!-- ── Model Comparison Table ── -->
+  <div class="mb-5">
+    <div class="section-label mb-3">All Models</div>
+    <div class="card-dark" style="padding: 1.5rem; overflow-x:auto;">
+      <table class="model-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>PR-AUC</th>
+            <th>ROC-AUC</th>
+            <th>F1 Score</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in models %}
+          <tr {% if m.badge == 'Best Model' %}class="best-row"{% endif %}>
+            <td>
+              <div class="model-name">{{ m.name }}</div>
+            </td>
+            <td><span class="metric-val-cell" style="color:var(--accent);">{{ "%.4f"|format(m.pr_auc) }}</span></td>
+            <td><span class="metric-val-cell" style="color:var(--green);">{{ "%.4f"|format(m.roc_auc) }}</span></td>
+            <td><span class="metric-val-cell">{{ "%.4f"|format(m.f1) }}</span></td>
+            <td><span class="metric-val-cell">{{ "%.4f"|format(m.precision) }}</span></td>
+            <td><span class="metric-val-cell">{{ "%.4f"|format(m.recall) }}</span></td>
+            <td>
+              {% if m.badge == 'Best Model' %}
+                <span class="badge-green">🏆 Best</span>
+              {% elif m.badge == 'Anomaly' %}
+                <span class="badge-yellow">Anomaly</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Charts Row ── -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <div class="card-dark">
+        <div class="section-label mb-3">PR-AUC Comparison</div>
+        <div class="chart-wrap">
+          <canvas id="prAucChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card-dark">
+        <div class="section-label mb-3">ROC-AUC Comparison</div>
+        <div class="chart-wrap">
+          <canvas id="rocAucChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LightGBM Detail + Confusion Matrix ── -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-7">
+      <div class="card-dark h-100">
+        <div class="d-flex align-items-center gap-2 mb-4">
+          <span class="badge-green">🏆 Best Model</span>
+          <span style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.2rem;">LightGBM</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.6rem; color:var(--green);">0.9950</div>
+              <div style="font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.07em;">PR-AUC</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.6rem; color:var(--accent);">0.9997</div>
+              <div style="font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.07em;">ROC-AUC</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; color:var(--text);">0.9614</div>
+              <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">F1</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; color:var(--text);">0.9910</div>
+              <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">Precision</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div style="background:var(--navy); border:1px solid var(--border); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; color:var(--text);">0.9335</div>
+              <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">Recall</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:rgba(0,212,255,0.05); border:1px solid rgba(0,212,255,0.15); border-radius:10px; padding:1rem; font-size:0.83rem; color:var(--muted); line-height:1.7;">
+          <strong style="color:var(--text);">Optimal threshold:</strong> 0.71 (maximises F1)<br>
+          <strong style="color:var(--text);">SMOTE:</strong> Training set balanced from 160K → 304K rows<br>
+          <strong style="color:var(--text);">Features:</strong> 74 (after removing leakage columns)<br>
+          <strong style="color:var(--text);">Split:</strong> 80/20 stratified train/test
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card-dark h-100">
+        <div class="section-label mb-4">Confusion Matrix</div>
+        <div class="cm-grid mx-auto">
+          <div class="cm-cell" style="background:rgba(0,229,160,0.1); border:1px solid rgba(0,229,160,0.3);">
+            <div class="cm-val" style="color:var(--green);">1,890</div>
+            <div class="cm-label">True Positive</div>
+          </div>
+          <div class="cm-cell" style="background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2);">
+            <div class="cm-val" style="color:var(--red);">59</div>
+            <div class="cm-label">False Positive</div>
+          </div>
+          <div class="cm-cell" style="background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2);">
+            <div class="cm-val" style="color:var(--red);">110</div>
+            <div class="cm-label">False Negative</div>
+          </div>
+          <div class="cm-cell" style="background:rgba(0,229,160,0.1); border:1px solid rgba(0,229,160,0.3);">
+            <div class="cm-val" style="color:var(--green);">37,941</div>
+            <div class="cm-label">True Negative</div>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem; font-size:0.8rem; color:var(--muted); text-align:center; line-height:1.7;">
+          <strong style="color:var(--text);">Test set:</strong> 40,000 claims (original 5% imbalance)<br>
+          Only <strong style="color:var(--red);">59 false alarms</strong> out of 37,941 legitimate claims<br>
+          Missed <strong style="color:var(--red);">110</strong> of 2,000 actual fraud cases
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SHAP Feature Importance ── -->
+  <div class="card-dark mb-5">
+    <div class="section-label mb-1">Explainability</div>
+    <h2 style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.3rem; margin-bottom:0.5rem;">SHAP Feature Importance</h2>
+    <p style="color:var(--muted); font-size:0.85rem; margin-bottom:1.5rem;">
+      Top 8 features driving fraud predictions in the LightGBM model.
+    </p>
+    {% for f in shap %}
+    <div class="shap-row">
+      <div class="shap-name">{{ f.feature }}</div>
+      <div class="shap-bar-bg">
+        <div class="shap-bar-fill" style="width:{{ (f.importance / 0.312 * 100)|int }}%;"></div>
+      </div>
+      <div class="shap-val">{{ f.importance }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── F1 Score Chart ── -->
+  <div class="card-dark">
+    <div class="section-label mb-3">F1 Score Comparison</div>
+    <div class="chart-wrap">
+      <canvas id="f1Chart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const modelNames = {{ models | map(attribute='name') | list | tojson }};
+  const prAuc      = {{ models | map(attribute='pr_auc')  | list | tojson }};
+  const rocAuc     = {{ models | map(attribute='roc_auc') | list | tojson }};
+  const f1Scores   = {{ models | map(attribute='f1')      | list | tojson }};
+
+  const chartDefaults = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#111c32',
+        borderColor: '#1e2f4d',
+        borderWidth: 1,
+        titleColor: '#e2e8f0',
+        bodyColor: '#7a90b0',
+        padding: 10,
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: '#7a90b0', font: { size: 11 } },
+        grid:  { color: '#1e2f4d' }
+      },
+      y: {
+        ticks: { color: '#7a90b0', font: { size: 11 } },
+        grid:  { color: '#1e2f4d' },
+        min: 0, max: 1
+      }
+    }
+  };
+
+  // PR-AUC chart
+  new Chart(document.getElementById('prAucChart'), {
+    type: 'bar',
+    data: {
+      labels: modelNames,
+      datasets: [{
+        data: prAuc,
+        backgroundColor: prAuc.map(v => v > 0.95 ? 'rgba(0,229,160,0.7)' : v > 0.5 ? 'rgba(0,212,255,0.5)' : 'rgba(255,77,109,0.5)'),
+        borderRadius: 6,
+      }]
+    },
+    options: { ...chartDefaults }
+  });
+
+  // ROC-AUC chart
+  new Chart(document.getElementById('rocAucChart'), {
+    type: 'bar',
+    data: {
+      labels: modelNames,
+      datasets: [{
+        data: rocAuc,
+        backgroundColor: rocAuc.map(v => v > 0.95 ? 'rgba(0,229,160,0.7)' : v > 0.5 ? 'rgba(0,212,255,0.5)' : 'rgba(255,77,109,0.5)'),
+        borderRadius: 6,
+      }]
+    },
+    options: { ...chartDefaults }
+  });
+
+  // F1 chart
+  new Chart(document.getElementById('f1Chart'), {
+    type: 'bar',
+    data: {
+      labels: modelNames,
+      datasets: [{
+        data: f1Scores,
+        backgroundColor: f1Scores.map(v => v > 0.9 ? 'rgba(0,229,160,0.7)' : v > 0.5 ? 'rgba(0,212,255,0.5)' : 'rgba(255,77,109,0.5)'),
+        borderRadius: 6,
+      }]
+    },
+    options: { ...chartDefaults }
+  });
+</script>
+{% endblock %}

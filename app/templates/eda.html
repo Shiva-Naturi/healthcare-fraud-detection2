@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+
+{% block title %}EDA & Visualisations — FraudDetect{% endblock %}
+
+{% block extra_head %}
+<style>
+  .eda-hero {
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  /* ── Tab nav ── */
+  .tab-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 2.5rem;
+  }
+
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn:hover { border-color: rgba(0,212,255,0.3); color: var(--accent); }
+  .tab-btn.active { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+
+  /* ── Tab content ── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Chart card ── */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .chart-card:hover {
+    border-color: rgba(0,212,255,0.3);
+    transform: translateY(-2px);
+  }
+
+  .chart-card img {
+    width: 100%;
+    display: block;
+    cursor: pointer;
+  }
+
+  .chart-caption {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
+
+  .chart-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── Lightbox ── */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .lightbox.open { display: flex; }
+
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 12px;
+    box-shadow: 0 0 80px rgba(0,0,0,0.8);
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 1.5rem; right: 1.5rem;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+  /* ── Key finding pill ── */
+  .finding-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+    color: var(--text);
+    margin: 4px;
+  }
+
+  .finding-pill i { color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="eda-hero">
+  <div class="container">
+    <div class="section-label mb-2">Visualisations</div>
+    <h1 class="section-title">Exploratory Data Analysis</h1>
+    <p style="color:var(--muted); margin-top:0.5rem; font-size:0.95rem; max-width:600px;">
+      Visual analysis of 200,000 healthcare insurance claims across fraud patterns,
+      feature distributions, model performance, and explainability.
+    </p>
+  </div>
+</div>
+
+<div class="container pb-5">
+
+  <!-- ── Key Findings Strip ── */-->
+  <div class="card-dark mb-4" style="padding:1.25rem;">
+    <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:0.78rem; color:var(--accent); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:0.75rem;">
+      <i class="bi bi-lightbulb me-1"></i> Key Findings at a Glance
+    </div>
+    <div>
+      <span class="finding-pill"><i class="bi bi-arrow-up-circle-fill"></i> Outpatient fraud rate: 24.7%</span>
+      <span class="finding-pill"><i class="bi bi-arrow-up-circle-fill"></i> Radiologists: 9.3% fraud rate</span>
+      <span class="finding-pill"><i class="bi bi-graph-up"></i> billing_ratio correlation: 0.35</span>
+      <span class="finding-pill"><i class="bi bi-clock"></i> Fraud submits in 7.6 days vs 22.7</span>
+      <span class="finding-pill"><i class="bi bi-trophy-fill"></i> LightGBM PR-AUC: 0.9950</span>
+      <span class="finding-pill"><i class="bi bi-shield-check"></i> 19:1 class imbalance handled with SMOTE</span>
+    </div>
+  </div>
+
+  <!-- ── Tab Navigation ── -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('fraud-patterns')">🔍 Fraud Patterns</button>
+    <button class="tab-btn" onclick="switchTab('data-quality')">🧹 Data Quality</button>
+    <button class="tab-btn" onclick="switchTab('features')">⚙️ Features</button>
+    <button class="tab-btn" onclick="switchTab('model-perf')">📊 Model Performance</button>
+    <button class="tab-btn" onclick="switchTab('explainability')">🔬 Explainability</button>
+  </div>
+
+  <!-- ── Tab: Fraud Patterns ── -->
+  <div id="fraud-patterns" class="tab-panel active">
+    <div class="row g-4">
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/target_variable_analysis.png" alt="Target Variable Analysis" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Target Variable Analysis</div>
+            <div class="chart-desc">Class distribution showing 95% legitimate vs 5% fraudulent claims — a 19:1 imbalance requiring SMOTE oversampling.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/fraud_type_breakdown.png" alt="Fraud Type Breakdown" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Fraud Type Breakdown</div>
+            <div class="chart-desc">Distribution across six fraud typologies. Phantom Billing (28%) is the most common, followed by Upcoding (22%) and Unbundling (15%).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/fraud_by_claim_type.png" alt="Fraud by Claim Type" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Fraud Rate by Claim Type</div>
+            <div class="chart-desc">Outpatient claims have a 24.7% fraud rate — dramatically higher than all other claim types which average 1.2–1.4%.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/fraud_by_provider_type.png" alt="Fraud by Provider Type" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Fraud Rate by Provider Type</div>
+            <div class="chart-desc">Radiologists (9.3%) and Urologists (8.7%) show the highest fraud rates by specialty — key risk signals for investigators.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/fraud_by_insurance_type.png" alt="Fraud by Insurance Type" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Fraud Rate by Insurance Type</div>
+            <div class="chart-desc">Fraud rate is remarkably uniform (~5%) across all insurance types, indicating fraud is not specific to any single payer.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/top_fraud_providers.png" alt="Top Fraud Providers" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Top Fraud Providers</div>
+            <div class="chart-desc">Provider-level fraud analysis identifying the highest-risk individual providers by claim volume and fraud rate.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Tab: Data Quality ── -->
+  <div id="data-quality" class="tab-panel">
+    <div class="row g-4">
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/missing_value_audit.png" alt="Missing Value Audit" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Missing Value Audit</div>
+            <div class="chart-desc">1,232,167 missing cells across 18 columns. DRG code (97%), discharge date (89.3%), and admission date (89.2%) are MAR — missing for outpatient claims only. Claim notes (59.8%) is MNAR — a fraud signal.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/numeric_distributions_by_class.png" alt="Numeric Distributions by Class" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Numeric Distributions by Class</div>
+            <div class="chart-desc">Feature distributions split by fraud vs legitimate. Billing ratio and days to submission show the most distinct separation between classes.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Tab: Features ── -->
+  <div id="features" class="tab-panel">
+    <div class="row g-4">
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/preliminary_fraud_correlation.png" alt="Fraud Correlations" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Feature Correlations with Fraud</div>
+            <div class="chart-desc">provider_fraud_rate (0.37) and billing_ratio (0.35) are the strongest correlates. days_to_submission shows a negative correlation (-0.19) — fraud is submitted faster.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/top_signal_features.png" alt="Top Signal Features" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Top Signal Features</div>
+            <div class="chart-desc">The most discriminative engineered features for separating fraudulent from legitimate claims.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/fraud_type_feature_distributions.png" alt="Fraud Type Feature Distributions" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Feature Distributions by Fraud Type</div>
+            <div class="chart-desc">How key features differ across the six fraud typologies. Unbundling shows the highest billing ratio (15.32).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/correlation_matrix.png" alt="Correlation Matrix" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Full Correlation Matrix</div>
+            <div class="chart-desc">Pairwise correlations across all numeric features. Used to identify multicollinearity and redundant features before modelling.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Tab: Model Performance ── -->
+  <div id="model-perf" class="tab-panel">
+    <div class="row g-4">
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/model_comparison.png" alt="Model Comparison" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Model Comparison</div>
+            <div class="chart-desc">Side-by-side comparison of all 7 models across PR-AUC, ROC-AUC, F1, Precision and Recall. LightGBM and XGBoost lead across all metrics.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/roc_pr_curves.png" alt="ROC and PR Curves" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">ROC and Precision-Recall Curves</div>
+            <div class="chart-desc">PR curves are the primary evaluation metric for imbalanced datasets. LightGBM achieves PR-AUC 0.9950 — near perfect fraud detection.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/confusion_matrices.png" alt="Confusion Matrices" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Confusion Matrices</div>
+            <div class="chart-desc">LightGBM: TP 1,890 · FP 59 · FN 110 · TN 37,941. Only 59 false alarms out of 37,941 legitimate claims.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/threshold_analysis.png" alt="Threshold Analysis" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Threshold Optimisation</div>
+            <div class="chart-desc">Threshold of 0.71 maximises F1 score to 0.9614. Shows the precision-recall trade-off at different decision boundaries.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/anomaly_score_distribution.png" alt="Anomaly Score Distribution" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">Anomaly Score Distribution</div>
+            <div class="chart-desc">Isolation Forest anomaly score distributions for fraud vs legitimate claims — showing why unsupervised methods underperform supervised ones here.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Tab: Explainability ── -->
+  <div id="explainability" class="tab-panel">
+    <div class="row g-4">
+
+      <div class="col-12">
+        <div class="chart-card">
+          <img src="/static/img/shap_summary.png" alt="SHAP Summary Plot" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">SHAP Summary Plot</div>
+            <div class="chart-desc">SHAP values for each feature across all test samples. Red = high feature value pushing toward fraud. Blue = low value pushing toward legitimate. patient_claims_same_day is the single most impactful feature.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/shap_importance.png" alt="SHAP Feature Importance" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">SHAP Feature Importance</div>
+            <div class="chart-desc">Mean absolute SHAP values ranking features by their average impact on predictions. Top 5: patient_claims_same_day, allowed_ratio, payment_ratio, days_to_submission, billing_ratio.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <img src="/static/img/feature_importance.png" alt="Model Feature Importance" onclick="openLightbox(this.src)">
+          <div class="chart-caption">
+            <div class="chart-title">LightGBM Feature Importance</div>
+            <div class="chart-desc">Native LightGBM feature importance (gain-based) compared with SHAP values — both approaches agree on the top predictive features.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Lightbox ── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="Chart">
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function openLightbox(src) {
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+</script>
+{% endblock %}

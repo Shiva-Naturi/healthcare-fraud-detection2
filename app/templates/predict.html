@@ -1,0 +1,538 @@
+{% extends "base.html" %}
+
+{% block title %}Live Prediction — FraudDetect{% endblock %}
+
+{% block extra_head %}
+<style>
+  .predict-hero {
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  .form-section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .form-label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .form-control, .form-select {
+    background: var(--navy);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+
+  .form-control:focus, .form-select:focus {
+    background: var(--navy);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+
+  .form-select option { background: var(--dark); }
+
+  .form-check-input {
+    background-color: var(--navy);
+    border-color: var(--border);
+  }
+
+  .form-check-input:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .form-check-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  /* ── Result card ── */
+  .result-card {
+    border-radius: 16px;
+    padding: 1.75rem;
+    text-align: center;
+  }
+
+  .result-fraud   { background: rgba(255,77,109,0.08);  border: 2px solid rgba(255,77,109,0.4); }
+  .result-legit   { background: rgba(0,229,160,0.08);   border: 2px solid rgba(0,229,160,0.4); }
+  .result-default { background: var(--card);            border: 1px solid var(--border); }
+
+  .result-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+  .result-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .prob-circle {
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin: 1.25rem auto;
+    border: 4px solid;
+  }
+
+  .prob-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .prob-sub {
+    font-size: 0.62rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 3px;
+  }
+
+  /* ── Reasons panel ── */
+  .reasons-panel { margin-top: 1.25rem; text-align: left; }
+
+  .reasons-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .reason-item {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    border: 1px solid;
+  }
+
+  .reason-high   { background: rgba(255,77,109,0.06);  border-color: rgba(255,77,109,0.2); }
+  .reason-medium { background: rgba(255,209,102,0.06); border-color: rgba(255,209,102,0.2); }
+  .reason-ok     { background: rgba(0,229,160,0.05);   border-color: rgba(0,229,160,0.15); }
+
+  .reason-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+
+  .reason-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    margin-bottom: 2px;
+  }
+
+  .reason-high   .reason-label { color: var(--red); }
+  .reason-medium .reason-label { color: var(--yellow); }
+  .reason-ok     .reason-label { color: var(--green); }
+
+  .reason-detail {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .btn-submit {
+    background: linear-gradient(135deg, var(--accent), #0099bb);
+    color: var(--navy);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    border: none;
+    padding: 0.85rem 2rem;
+    border-radius: 10px;
+    width: 100%;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,212,255,0.25);
+  }
+
+  .info-box {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px;
+    padding: 0.9rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+    text-align: left;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="predict-hero">
+  <div class="container">
+    <div class="section-label mb-2">Live Demo</div>
+    <h1 class="section-title">Fraud Prediction</h1>
+    <p style="color:var(--muted); margin-top:0.5rem; font-size:0.95rem;">
+      Enter claim details below. The LightGBM model will return an instant fraud probability and explain the key reasons.
+    </p>
+  </div>
+</div>
+
+<div class="container pb-5">
+  <div class="row g-4">
+
+    <!-- ── Form ── -->
+    <div class="col-lg-8">
+      <form method="POST" action="/predict">
+
+        <!-- Financial Details -->
+        <div class="card-dark mb-4">
+          <div class="form-section-title"><i class="bi bi-currency-dollar me-2"></i>Financial Details</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Billed Amount ($)</label>
+              <input type="number" step="0.01" name="billed_amount" class="form-control" value="{{ request.form.get('billed_amount', '320') }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Allowed Amount ($)</label>
+              <input type="number" step="0.01" name="allowed_amount" class="form-control" value="{{ request.form.get('allowed_amount', '290') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Paid Amount ($)</label>
+              <input type="number" step="0.01" name="paid_amount" class="form-control" value="{{ request.form.get('paid_amount', '270') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Copay Amount ($)</label>
+              <input type="number" step="0.01" name="patient_copay" class="form-control" value="{{ request.form.get('patient_copay', '25') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Medicare Fee Schedule ($)</label>
+              <input type="number" step="0.01" name="medicare_fee_schedule" class="form-control" value="{{ request.form.get('medicare_fee_schedule', '300') }}">
+            </div>
+          </div>
+        </div>
+
+        <!-- Claim Info -->
+        <div class="card-dark mb-4">
+          <div class="form-section-title"><i class="bi bi-file-medical me-2"></i>Claim Information</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Claim Type</label>
+              <select name="claim_type" class="form-select">
+                <option value="Inpatient"     {% if request.form.get('claim_type','Inpatient') == 'Inpatient'     %}selected{% endif %}>Inpatient</option>
+                <option value="Outpatient"    {% if request.form.get('claim_type') == 'Outpatient'    %}selected{% endif %}>Outpatient</option>
+                <option value="Emergency"     {% if request.form.get('claim_type') == 'Emergency'     %}selected{% endif %}>Emergency</option>
+                <option value="Surgical"      {% if request.form.get('claim_type') == 'Surgical'      %}selected{% endif %}>Surgical</option>
+                <option value="Preventive"    {% if request.form.get('claim_type') == 'Preventive'    %}selected{% endif %}>Preventive</option>
+                <option value="Telehealth"    {% if request.form.get('claim_type') == 'Telehealth'    %}selected{% endif %}>Telehealth</option>
+                <option value="Mental Health" {% if request.form.get('claim_type') == 'Mental Health' %}selected{% endif %}>Mental Health</option>
+                <option value="Maternity"     {% if request.form.get('claim_type') == 'Maternity'     %}selected{% endif %}>Maternity</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Insurance Type</label>
+              <select name="insurance_type" class="form-select">
+                <option value="Medicare">Medicare</option>
+                <option value="Medicaid">Medicaid</option>
+                <option value="Private">Private</option>
+                <option value="Self-Pay">Self-Pay</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Claim Status</label>
+              <select name="claim_status" class="form-select">
+                <option value="Approved"          {% if request.form.get('claim_status','Approved') == 'Approved'          %}selected{% endif %}>Approved</option>
+                <option value="Pending"           {% if request.form.get('claim_status') == 'Pending'           %}selected{% endif %}>Pending</option>
+                <option value="Denied"            {% if request.form.get('claim_status') == 'Denied'            %}selected{% endif %}>Denied</option>
+                <option value="Under Review"      {% if request.form.get('claim_status') == 'Under Review'      %}selected{% endif %}>Under Review</option>
+                <option value="Partially Approved"{% if request.form.get('claim_status') == 'Partially Approved'%}selected{% endif %}>Partially Approved</option>
+                <option value="Referred To Siu"   {% if request.form.get('claim_status') == 'Referred To Siu'   %}selected{% endif %}>Referred To SIU</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Prior Auth Obtained</label>
+              <select name="prior_auth_obtained" class="form-select">
+                <option value="Yes"     {% if request.form.get('prior_auth_obtained','Yes') == 'Yes'     %}selected{% endif %}>Yes</option>
+                <option value="No"      {% if request.form.get('prior_auth_obtained') == 'No'      %}selected{% endif %}>No</option>
+                <option value="Unknown" {% if request.form.get('prior_auth_obtained') == 'Unknown' %}selected{% endif %}>Unknown</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Place of Service</label>
+              <select name="place_of_service_desc" class="form-select">
+                <option value="Office"               {% if request.form.get('place_of_service_desc','Office') == 'Office'               %}selected{% endif %}>Office</option>
+                <option value="Inpatient Hospital"   {% if request.form.get('place_of_service_desc') == 'Inpatient Hospital'   %}selected{% endif %}>Inpatient Hospital</option>
+                <option value="Outpatient Hospital"  {% if request.form.get('place_of_service_desc') == 'Outpatient Hospital'  %}selected{% endif %}>Outpatient Hospital</option>
+                <option value="Emergency Room"       {% if request.form.get('place_of_service_desc') == 'Emergency Room'       %}selected{% endif %}>Emergency Room</option>
+                <option value="Home"                 {% if request.form.get('place_of_service_desc') == 'Home'                 %}selected{% endif %}>Home</option>
+                <option value="Telehealth"           {% if request.form.get('place_of_service_desc') == 'Telehealth'           %}selected{% endif %}>Telehealth</option>
+                <option value="Independent Clinic"   {% if request.form.get('place_of_service_desc') == 'Independent Clinic'   %}selected{% endif %}>Independent Clinic</option>
+                <option value="Nursing Facility"     {% if request.form.get('place_of_service_desc') == 'Nursing Facility'     %}selected{% endif %}>Nursing Facility</option>
+                <option value="Skilled Nursing Facility" {% if request.form.get('place_of_service_desc') == 'Skilled Nursing Facility' %}selected{% endif %}>Skilled Nursing Facility</option>
+                <option value="Public Health Clinic" {% if request.form.get('place_of_service_desc') == 'Public Health Clinic' %}selected{% endif %}>Public Health Clinic</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Diagnosis Severity</label>
+              <select name="diagnosis_severity" class="form-select">
+                <option value="mild"     {% if request.form.get('diagnosis_severity','mild') == 'mild'     %}selected{% endif %}>Mild</option>
+                <option value="moderate" {% if request.form.get('diagnosis_severity') == 'moderate' %}selected{% endif %}>Moderate</option>
+                <option value="high"     {% if request.form.get('diagnosis_severity') == 'high'     %}selected{% endif %}>High</option>
+                <option value="critical" {% if request.form.get('diagnosis_severity') == 'critical' %}selected{% endif %}>Critical</option>
+                <option value="low"      {% if request.form.get('diagnosis_severity') == 'low'      %}selected{% endif %}>Low</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Claim Notes</label>
+              <select name="claim_notes" class="form-select">
+                <option value="Patient seen as scheduled." {% if request.form.get('claim_notes','Patient seen as scheduled.') == 'Patient seen as scheduled.' %}selected{% endif %}>Patient seen as scheduled</option>
+                <option value="Routine"                   {% if request.form.get('claim_notes') == 'Routine'                   %}selected{% endif %}>Routine</option>
+                <option value="Standard visit"            {% if request.form.get('claim_notes') == 'Standard visit'            %}selected{% endif %}>Standard visit</option>
+                <option value="Standard procedure completed." {% if request.form.get('claim_notes') == 'Standard procedure completed.' %}selected{% endif %}>Standard procedure completed</option>
+                <option value="Follow-up required in 6 weeks." {% if request.form.get('claim_notes') == 'Follow-up required in 6 weeks.' %}selected{% endif %}>Follow-up required in 6 weeks</option>
+                <option value="Lab results pending."      {% if request.form.get('claim_notes') == 'Lab results pending.'      %}selected{% endif %}>Lab results pending</option>
+                <option value="Reviewed and processed."   {% if request.form.get('claim_notes') == 'Reviewed and processed.'   %}selected{% endif %}>Reviewed and processed</option>
+                <option value="Complex case"              {% if request.form.get('claim_notes') == 'Complex case'              %}selected{% endif %}>Complex case</option>
+                <option value="Comprehensive workup"      {% if request.form.get('claim_notes') == 'Comprehensive workup'      %}selected{% endif %}>Comprehensive workup</option>
+                <option value="Multiple tests ordered"    {% if request.form.get('claim_notes') == 'Multiple tests ordered'    %}selected{% endif %}>Multiple tests ordered</option>
+                <option value="Procedure completed"       {% if request.form.get('claim_notes') == 'Procedure completed'       %}selected{% endif %}>Procedure completed</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Days to Submission</label>
+              <input type="number" name="days_to_submission" class="form-control" value="{{ request.form.get('days_to_submission', '25') }}">
+            </div>
+          </div>
+        </div>
+
+        <!-- Provider Info -->
+        <div class="card-dark mb-4">
+          <div class="form-section-title"><i class="bi bi-person-badge me-2"></i>Provider Information</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Provider Type</label>
+              <select name="provider_type" class="form-select">
+                <option value="Primary Care Physician" {% if request.form.get('provider_type','Primary Care Physician') == 'Primary Care Physician' %}selected{% endif %}>Primary Care Physician</option>
+                <option value="Cardiologist"           {% if request.form.get('provider_type') == 'Cardiologist'           %}selected{% endif %}>Cardiologist</option>
+                <option value="Neurologist"            {% if request.form.get('provider_type') == 'Neurologist'            %}selected{% endif %}>Neurologist</option>
+                <option value="Radiologist"            {% if request.form.get('provider_type') == 'Radiologist'            %}selected{% endif %}>Radiologist</option>
+                <option value="Urologist"              {% if request.form.get('provider_type') == 'Urologist'              %}selected{% endif %}>Urologist</option>
+                <option value="Orthopedic Surgeon"     {% if request.form.get('provider_type') == 'Orthopedic Surgeon'     %}selected{% endif %}>Orthopedic Surgeon</option>
+                <option value="General Surgeon"        {% if request.form.get('provider_type') == 'General Surgeon'        %}selected{% endif %}>General Surgeon</option>
+                <option value="Emergency Physician"    {% if request.form.get('provider_type') == 'Emergency Physician'    %}selected{% endif %}>Emergency Physician</option>
+                <option value="Psychiatrist"           {% if request.form.get('provider_type') == 'Psychiatrist'           %}selected{% endif %}>Psychiatrist</option>
+                <option value="Gastroenterologist"     {% if request.form.get('provider_type') == 'Gastroenterologist'     %}selected{% endif %}>Gastroenterologist</option>
+                <option value="Obstetrician"           {% if request.form.get('provider_type') == 'Obstetrician'           %}selected{% endif %}>Obstetrician</option>
+                <option value="Oncologist"             {% if request.form.get('provider_type') == 'Oncologist'             %}selected{% endif %}>Oncologist</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Provider Claim Count</label>
+              <input type="number" name="provider_claim_count" class="form-control" value="{{ request.form.get('provider_claim_count', '150') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Patient Claims Same Day</label>
+              <input type="number" name="patient_claims_same_day" class="form-control" value="{{ request.form.get('patient_claims_same_day', '1') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Provider Claims Same Day</label>
+              <input type="number" name="provider_claims_same_day" class="form-control" value="{{ request.form.get('provider_claims_same_day', '3') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Provider State</label>
+              <input type="text" name="provider_state" class="form-control" value="{{ request.form.get('provider_state', 'CA') }}" maxlength="2">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Patient State</label>
+              <input type="text" name="patient_state" class="form-control" value="{{ request.form.get('patient_state', 'CA') }}" maxlength="2">
+            </div>
+          </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="card-dark mb-4">
+          <div class="form-section-title"><i class="bi bi-person me-2"></i>Patient Information</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Age</label>
+              <input type="number" name="age" class="form-control" value="{{ request.form.get('age', '52') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Gender</label>
+              <select name="gender" class="form-select">
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flags -->
+        <div class="card-dark mb-4">
+          <div class="form-section-title"><i class="bi bi-flag me-2"></i>Anomaly Flags</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="claim_notes_missing" value="1" id="flag1" {% if request.form.get('claim_notes_missing') %}checked{% endif %}>
+                <label class="form-check-label" for="flag1">Claim Notes Missing</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="is_near_duplicate" value="1" id="flag2" {% if request.form.get('is_near_duplicate') %}checked{% endif %}>
+                <label class="form-check-label" for="flag2">Near-Duplicate Detected</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="flag_invalid_npi" value="1" id="flag3" {% if request.form.get('flag_invalid_npi') %}checked{% endif %}>
+                <label class="form-check-label" for="flag3">Invalid NPI</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="patient_provider_state_mismatch" value="1" id="flag4" {% if request.form.get('patient_provider_state_mismatch') %}checked{% endif %}>
+                <label class="form-check-label" for="flag4">Patient/Provider State Mismatch</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="severity_procedure_mismatch" value="1" id="flag5" {% if request.form.get('severity_procedure_mismatch') %}checked{% endif %}>
+                <label class="form-check-label" for="flag5">Severity/Procedure Mismatch</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="high_procedure_count" value="1" id="flag6" {% if request.form.get('high_procedure_count') %}checked{% endif %}>
+                <label class="form-check-label" for="flag6">High Procedure Count</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="flag_invalid_cpt" value="1" id="flag7" {% if request.form.get('flag_invalid_cpt') %}checked{% endif %}>
+                <label class="form-check-label" for="flag7">Invalid CPT Code</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit">
+          <i class="bi bi-search me-2"></i>Analyse Claim
+        </button>
+      </form>
+    </div>
+
+    <!-- ── Result Panel ── -->
+    <div class="col-lg-4">
+      {% if result %}
+        {% if result.error %}
+          <div class="result-card result-default">
+            <div class="result-icon">⚠️</div>
+            <div class="result-label" style="color:var(--yellow);">Error</div>
+            <p style="font-size:0.85rem; color:var(--muted); margin-top:1rem;">{{ result.error }}</p>
+          </div>
+
+        {% elif result.is_fraud %}
+          <div class="result-card result-fraud">
+            <div class="result-icon">🚨</div>
+            <div class="result-label" style="color:var(--red);">FRAUDULENT</div>
+            <p style="color:var(--muted); font-size:0.83rem;">This claim has been flagged as potentially fraudulent.</p>
+            <div class="prob-circle" style="border-color:var(--red);">
+              <div class="prob-val" style="color:var(--red);">{{ result.probability }}%</div>
+              <div class="prob-sub">Fraud Prob.</div>
+            </div>
+            <div class="info-box">
+              <i class="bi bi-info-circle me-1" style="color:var(--accent);"></i>
+              Threshold: {{ result.threshold }} · Score exceeds threshold — flagged for investigation.
+            </div>
+            {% if result.reasons %}
+            <div class="reasons-panel">
+              <div class="reasons-title"><i class="bi bi-list-check me-1"></i>Why this claim was flagged</div>
+              {% for r in result.reasons %}
+                {% if r.severity in ('high', 'medium') %}
+                <div class="reason-item reason-{{ r.severity }}">
+                  <div class="reason-icon">{% if r.severity == 'high' %}🔴{% else %}🟡{% endif %}</div>
+                  <div>
+                    <div class="reason-label">{{ r.label }}</div>
+                    <div class="reason-detail">{{ r.detail }}</div>
+                  </div>
+                </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+        {% else %}
+          <div class="result-card result-legit">
+            <div class="result-icon">✅</div>
+            <div class="result-label" style="color:var(--green);">LEGITIMATE</div>
+            <p style="color:var(--muted); font-size:0.83rem;">This claim appears to be legitimate based on the model.</p>
+            <div class="prob-circle" style="border-color:var(--green);">
+              <div class="prob-val" style="color:var(--green);">{{ result.probability }}%</div>
+              <div class="prob-sub">Fraud Prob.</div>
+            </div>
+            <div class="info-box">
+              <i class="bi bi-info-circle me-1" style="color:var(--accent);"></i>
+              Threshold: {{ result.threshold }} · Score below threshold — claim approved.
+            </div>
+            {% if result.reasons %}
+            <div class="reasons-panel">
+              <div class="reasons-title"><i class="bi bi-shield-check me-1"></i>Why this claim looks legitimate</div>
+              {% for r in result.reasons %}
+                {% if r.severity == 'ok' %}
+                <div class="reason-item reason-ok">
+                  <div class="reason-icon">🟢</div>
+                  <div>
+                    <div class="reason-label">{{ r.label }}</div>
+                    <div class="reason-detail">{{ r.detail }}</div>
+                  </div>
+                </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+      {% else %}
+        <div class="result-card result-default">
+          <div class="result-icon">🛡️</div>
+          <div class="result-label" style="color:var(--muted); font-size:1.1rem;">Awaiting Input</div>
+          <p style="color:var(--muted); font-size:0.83rem; margin-top:1rem; line-height:1.6;">
+            Fill in the claim form and click <strong style="color:var(--text);">Analyse Claim</strong> to get an instant fraud probability and explanation.
+          </p>
+          <hr class="divider">
+          <div class="info-box">
+            <strong style="color:var(--text);">Model:</strong> LightGBM<br>
+            <strong style="color:var(--text);">Threshold:</strong> 0.71<br>
+            <strong style="color:var(--text);">Features:</strong> 74<br>
+            <strong style="color:var(--text);">PR-AUC:</strong> 0.9950
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
